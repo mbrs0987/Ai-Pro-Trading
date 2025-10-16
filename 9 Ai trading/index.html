@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Trading Assistant</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --buy-color: #10b981;
+            --sell-color: #ef4444;
+            --hold-color: #f59e0b;
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --border-radius: 8px;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 16px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid #334155;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border: 1px solid #334155;
+            border-radius: var(--border-radius);
+            padding: 8px 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .btn:hover {
+            background-color: #334155;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+        
+        .signal-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            padding: 24px;
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .signal-pill {
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 16px 32px;
+            border-radius: 50px;
+            text-align: center;
+            width: 100%;
+            max-width: 300px;
+        }
+        
+        .signal-buy {
+            background-color: var(--buy-color);
+            color: white;
+        }
+        
+        .signal-sell {
+            background-color: var(--sell-color);
+            color: white;
+        }
+        
+        .signal-hold {
+            background-color: var(--hold-color);
+            color: white;
+        }
+        
+        .confidence {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .panel-title {
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+            color: var(--primary-color);
+        }
+        
+        .chart-container {
+            height: 300px;
+            background-color: #0f172a;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .explanation {
+            line-height: 1.6;
+        }
+        
+        .risk-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        
+        .risk-item {
+            background-color: #334155;
+            padding: 12px;
+            border-radius: var(--border-radius);
+            text-align: center;
+        }
+        
+        .risk-value {
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-top: 4px;
+        }
+        
+        .disclaimer {
+            background-color: #334155;
+            padding: 16px;
+            border-radius: var(--border-radius);
+            font-size: 0.9rem;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .warning {
+            color: #f59e0b;
+            font-weight: bold;
+        }
+        
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .toggle {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #475569;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: var(--primary-color);
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+            font-size: 0.9rem;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #10b981;
+        }
+        
+        .status-dot.offline {
+            background-color: #ef4444;
+        }
+        
+        .voice-message {
+            margin-top: 16px;
+            padding: 12px;
+            background-color: #334155;
+            border-radius: var(--border-radius);
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">AI Trading Assistant</div>
+            <div class="controls">
+                <button class="btn" id="screenShareBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                    Screen Share
+                </button>
+                <div class="toggle-container">
+                    <span>Voice Alerts</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="voiceToggle" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-container">
+                    <span>Demo Mode</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="demoToggle" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+        </header>
+        
+        <div class="signal-container">
+            <div class="signal-pill signal-hold" id="signalPill">HOLD</div>
+            <div class="confidence" id="confidenceScore">65% Confidence</div>
+        </div>
+        
+        <div class="content">
+            <div class="panel">
+                <h2 class="panel-title">Live Chart</h2>
+                <div class="chart-container" id="chartContainer">
+                    <!-- Chart will be rendered here -->
+                    <canvas id="priceChart"></canvas>
+                </div>
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Connected to Demo Feed</span>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <h2 class="panel-title">Trade Analysis</h2>
+                <div class="explanation" id="explanationText">
+                    Price is consolidating near resistance. Waiting for a clear breakout signal.
+                </div>
+                
+                <div class="risk-controls">
+                    <div class="risk-item">
+                        <div>Stop Loss</div>
+                        <div class="risk-value" id="stopLossValue">1.2345</div>
+                    </div>
+                    <div class="risk-item">
+                        <div>Take Profit</div>
+                        <div class="risk-value" id="takeProfitValue">1.2450</div>
+                    </div>
+                </div>
+                
+                <div class="voice-message" id="voiceMessage">
+                    "Market: HOLD - Price consolidating with 65% confidence."
+                </div>
+            </div>
+        </div>
+        
+        <div class="disclaimer">
+            <span class="warning">Disclaimer:</span> This is not financial advice. Use only demo funds unless you accept risk.
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const signalPill = document.getElementById('signalPill');
+        const confidenceScore = document.getElementById('confidenceScore');
+        const explanationText = document.getElementById('explanationText');
+        const stopLossValue = document.getElementById('stopLossValue');
+        const takeProfitValue = document.getElementById('takeProfitValue');
+        const voiceMessage = document.getElementById('voiceMessage');
+        const voiceToggle = document.getElementById('voiceToggle');
+        const demoToggle = document.getElementById('demoToggle');
+        const screenShareBtn = document.getElementById('screenShareBtn');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        
+        // Chart setup
+        const chartCanvas = document.getElementById('priceChart');
+        const ctx = chartCanvas.getContext('2d');
+        
+        // Initialize chart dimensions
+        function resizeChart() {
+            chartCanvas.width = chartCanvas.parentElement.clientWidth;
+            chartCanvas.height = chartCanvas.parentElement.clientHeight;
+            drawChart();
+        }
+        
+        // Draw a simple price chart
+        function drawChart() {
+            const width = chartCanvas.width;
+            const height = chartCanvas.height;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, width, height);
+            
+            // Draw grid
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
+            
+            // Vertical lines
+            for (let i = 0; i <= width; i += width / 10) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, height);
+                ctx.stroke();
+            }
+            
+            // Horizontal lines
+            for (let i = 0; i <= height; i += height / 5) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(width, i);
+                ctx.stroke();
+            }
+            
+            // Draw price line
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            // Generate random price data for demo
+            const dataPoints = 50;
+            const prices = [];
+            let currentPrice = 1.2350;
+            
+            for (let i = 0; i < dataPoints; i++) {
+                // Random walk
+                currentPrice += (Math.random() - 0.5) * 0.002;
+                prices.push(currentPrice);
+            }
+            
+            // Find min and max for scaling
+            const minPrice = Math.min(...prices);
+            const maxPrice = Math.max(...prices);
+            const priceRange = maxPrice - minPrice;
+            
+            // Draw the price line
+            for (let i = 0; i < dataPoints; i++) {
+                const x = (i / (dataPoints - 1)) * width;
+                const y = height - ((prices[i] - minPrice) / priceRange) * height;
+                
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            ctx.stroke();
+            
+            // Draw current price indicator
+            const lastPrice = prices[prices.length - 1];
+            const lastX = width;
+            const lastY = height - ((lastPrice - minPrice) / priceRange) * height;
+            
+            ctx.fillStyle = '#10b981';
+            ctx.beginPath();
+            ctx.arc(lastX, lastY, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Add price label
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '12px Arial';
+            ctx.fillText(lastPrice.toFixed(4), lastX - 40, lastY - 10);
+        }
+        
+        // Update trading signal
+        function updateSignal(signal, confidence, explanation, stopLoss, takeProfit) {
+            // Update signal pill
+            signalPill.textContent = signal;
+            signalPill.className = 'signal-pill';
+            
+            if (signal === 'BUY') {
+                signalPill.classList.add('signal-buy');
+            } else if (signal === 'SELL') {
+                signalPill.classList.add('signal-sell');
+            } else {
+                signalPill.classList.add('signal-hold');
+            }
+            
+            // Update confidence
+            confidenceScore.textContent = `${confidence}% Confidence`;
+            
+            // Update explanation
+            explanationText.textContent = explanation;
+            
+            // Update risk controls
+            stopLossValue.textContent = stopLoss;
+            takeProfitValue.textContent = takeProfit;
+            
+            // Update voice message
+            const voiceText = `Market: ${signal} - ${explanation} with ${confidence}% confidence.`;
+            voiceMessage.textContent = `"${voiceText}"`;
+            
+            // Speak the alert if voice is enabled
+            if (voiceToggle.checked) {
+                speakAlert(voiceText);
+            }
+        }
+        
+        // Text-to-speech function
+        function speakAlert(text) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                utterance.volume = 0.8;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+        
+        // Generate random trading signals for demo
+        function generateRandomSignal() {
+            const signals = [
+                {
+                    signal: 'BUY',
+                    confidence: Math.floor(Math.random() * 30) + 70, // 70-99%
+                    explanation: 'Momentum breakout on 1-min chart',
+                    stopLoss: (1.2345 + Math.random() * 0.001).toFixed(4),
+                    takeProfit: (1.2450 + Math.random() * 0.002).toFixed(4)
+                },
+                {
+                    signal: 'SELL',
+                    confidence: Math.floor(Math.random() * 30) + 70, // 70-99%
+                    explanation: 'Price rejected resistance level',
+                    stopLoss: (1.2380 + Math.random() * 0.001).toFixed(4),
+                    takeProfit: (1.2250 - Math.random() * 0.002).toFixed(4)
+                },
+                {
+                    signal: 'HOLD',
+                    confidence: Math.floor(Math.random() * 30) + 60, // 60-89%
+                    explanation: 'Waiting for clearer market direction',
+                    stopLoss: (1.2345 + Math.random() * 0.001).toFixed(4),
+                    takeProfit: (1.2450 + Math.random() * 0.002).toFixed(4)
+                }
+            ];
+            
+            return signals[Math.floor(Math.random() * signals.length)];
+        }
+        
+        // Simulate live market updates
+        function simulateMarketUpdates() {
+            const signal = generateRandomSignal();
+            updateSignal(
+                signal.signal,
+                signal.confidence,
+                signal.explanation,
+                signal.stopLoss,
+                signal.takeProfit
+            );
+            
+            // Redraw chart with new data
+            drawChart();
+            
+            // Schedule next update (every 5-15 seconds)
+            const nextUpdate = Math.floor(Math.random() * 10000) + 5000;
+            setTimeout(simulateMarketUpdates, nextUpdate);
+        }
+        
+        // Screen sharing functionality
+        async function startScreenShare() {
+            try {
+                const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: true
+                });
+                
+                // Change button text
+                screenShareBtn.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                    Stop Sharing
+                `;
+                
+                // Handle when user stops sharing
+                stream.getTracks().forEach(track => {
+                    track.onended = () => {
+                        screenShareBtn.innerHTML = `
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="8" y1="21" x2="16" y2="21"></line>
+                                <line x1="12" y1="17" x2="12" y2="21"></line>
+                            </svg>
+                            Screen Share
+                        `;
+                    };
+                });
+            } catch (err) {
+                console.error('Error sharing screen:', err);
+                alert('Could not start screen sharing. Please check your browser permissions.');
+            }
+        }
+        
+        // Event listeners
+        screenShareBtn.addEventListener('click', startScreenShare);
+        
+        demoToggle.addEventListener('change', function() {
+            if (this.checked) {
+                statusDot.classList.remove('offline');
+                statusText.textContent = 'Connected to Demo Feed';
+            } else {
+                statusDot.classList.add('offline');
+                statusText.textContent = 'Demo Mode Off - Connect Real Data';
+            }
+        });
+        
+        // Initialize
+        window.addEventListener('resize', resizeChart);
+        resizeChart();
+        
+        // Start simulation
+        simulateMarketUpdates();
+        
+        // API Integration Example
+        // This would connect to a real market data provider
+        function connectToMarketData() {
+            // Example WebSocket connection
+            /*
+            const ws = new WebSocket('wss://api.marketdata.example/stream');
+            
+            ws.onopen = function() {
+                console.log('Connected to market data feed');
+                statusDot.classList.remove('offline');
+                statusText.textContent = 'Connected to Live Feed';
+            };
+            
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                // Process market data and generate signals
+                // updateSignal(...);
+            };
+            
+            ws.onclose = function() {
+                console.log('Disconnected from market data');
+                statusDot.classList.add('offline');
+                statusText.textContent = 'Disconnected - Using Demo Data';
+            };
+            */
+        }
+    </script>
+</body>
+</html>
